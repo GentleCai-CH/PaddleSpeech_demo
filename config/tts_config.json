@@ -1,0 +1,35 @@
+{
+  "default": {
+    "am": "fastspeech2_csmsc",
+    "voc": "pwgan_csmsc",
+    "lang": "zh",
+    "device": "cpu"
+  },
+  "models": {
+    "chinese": {
+      "am": "fastspeech2_csmsc",
+      "voc": "pwgan_csmsc",
+      "lang": "zh"
+    },
+    "english": {
+      "am": "fastspeech2_ljspeech",
+      "voc": "pwgan_ljspeech",
+      "lang": "en"
+    },
+    "chinese_fast": {
+      "am": "speedyspeech_csmsc",
+      "voc": "mb_melgan_csmsc",
+      "lang": "zh"
+    },
+    "chinese_hq": {
+      "am": "fastspeech2_csmsc",
+      "voc": "hifigan_csmsc",
+      "lang": "zh"
+    }
+  },
+  "output": {
+    "directory": "../output",
+    "format": "wav",
+    "sample_rate": 24000
+  }
+}

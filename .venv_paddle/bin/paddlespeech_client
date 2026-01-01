@@ -1,0 +1,7 @@
+#!/Users/gentle/Downloads/rnpj/chapp/paddlespeech-tts-demo/.venv_paddle/bin/python3.9
+import sys
+from paddlespeech.server.entry import client_execute
+if __name__ == '__main__':
+    if sys.argv[0].endswith('.exe'):
+        sys.argv[0] = sys.argv[0][:-4]
+    sys.exit(client_execute())

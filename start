@@ -1,0 +1,39 @@
+#!/bin/bash
+
+# TTS 工具 - 快速启动脚本
+# 使用方法：./start
+
+cd "$(dirname "$0")"
+
+echo "🎤 TTS 工具 - 启动中..."
+echo ""
+
+# 查找可用的 Python 3.9
+if [ -x "/opt/homebrew/bin/python3.9" ]; then
+    PYTHON="/opt/homebrew/bin/python3.9"
+elif command -v python3.9 &> /dev/null; then
+    PYTHON="python3.9"
+elif command -v python3 &> /dev/null; then
+    PYTHON="python3"
+else
+    echo "❌ 找不到 Python"
+    exit 1
+fi
+
+echo "使用 Python: $PYTHON"
+
+# 设置 PYTHONPATH 以使用虚拟环境的包
+if [ -d ".venv_paddle/lib/python3.9/site-packages" ]; then
+    export PYTHONPATH=".venv_paddle/lib/python3.9/site-packages:$PYTHONPATH"
+    echo "✅ 已加载 PaddleSpeech 环境"
+fi
+
+echo ""
+echo "正在启动服务器..."
+echo "浏览器将自动打开 http://127.0.0.1:5001"
+echo ""
+echo "按 Ctrl+C 停止服务"
+echo ""
+
+# 启动应用
+$PYTHON web_desktop_app.py

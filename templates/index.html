@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文本转语音工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+        }
+
+        .tabs {
+            display: flex;
+            background: #f5f5f5;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+
+        .tab:hover {
+            background: #e8e8e8;
+        }
+
+        .tab.active {
+            background: white;
+            border-bottom: 3px solid #667eea;
+            color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+            padding: 30px;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 200px;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            font-family: inherit;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            flex: 1;
+            min-width: 150px;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: #f5f5f5;
+            border-radius: 15px;
+            overflow: hidden;
+            margin-top: 20px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 500;
+        }
+
+        .settings-group {
+            margin-bottom: 20px;
+        }
+
+        .settings-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .results {
+            margin-top: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .result-item {
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            background: #f5f5f5;
+        }
+
+        .result-item.success {
+            border-left: 4px solid #28a745;
+        }
+
+        .result-item.error {
+            border-left: 4px solid #dc3545;
+        }
+
+        .settings-panel {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .settings-row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .settings-row .settings-group {
+            flex: 1;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #e0e0e0;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎤 文本转语音工具</h1>
+            <p>简单易用的 TTS 桌面应用</p>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('single')">单个转换</div>
+            <div class="tab" onclick="switchTab('batch')">批量转换</div>
+            <div class="tab" onclick="switchTab('settings')">设置</div>
+        </div>
+
+        <!-- 单个转换 -->
+        <div id="single" class="tab-content active">
+            <textarea id="singleText" placeholder="请输入要转换的文本..."></textarea>
+            
+            <div class="button-group">
+                <button class="btn-primary" onclick="convertSingle()">🎤 生成语音</button>
+                <button class="btn-secondary" onclick="openOutput()">📂 打开输出目录</button>
+            </div>
+
+            <div id="singleStatus" class="status" style="display: none;"></div>
+        </div>
+
+        <!-- 批量转换 -->
+        <div id="batch" class="tab-content">
+            <p style="margin-bottom: 10px; color: #666;">每行一个文本，将批量转换为音频文件</p>
+            <textarea id="batchText" placeholder="第一行文本&#10;第二行文本&#10;第三行文本"></textarea>
+            
+            <div class="button-group">
+                <button class="btn-primary" onclick="convertBatch()">🎤 批量生成</button>
+                <button class="btn-secondary" onclick="openOutput()">📂 打开输出目录</button>
+            </div>
+
+            <div class="progress-bar" id="progressBar" style="display: none;">
+                <div class="progress-fill" id="progressFill" style="width: 0%;">0%</div>
+            </div>
+
+            <div id="batchStatus" class="status" style="display: none;"></div>
+            <div id="batchResults" class="results"></div>
+        </div>
+
+            <div id="batchStatus" class="status" style="display: none;"></div>
+            <div id="batchResults" class="results"></div>
+        </div>
+
+        <!-- 设置 -->
+        <div id="settings" class="tab-content">
+            <!-- 输出目录设置 -->
+            <div class="settings-group">
+                <label>输出目录</label>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <input type="text" id="outputDir" readonly 
+                           style="flex: 1; padding: 10px; border: 2px solid #e0e0e0; border-radius: 8px; background: #f5f5f5; cursor: pointer;"
+                           onclick="selectOutputDirectory()"
+                           placeholder="点击选择输出目录" />
+                    <button onclick="selectOutputDirectory()" 
+                            style="padding: 10px 20px; background: #667eea; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 500;">
+                        📁 浏览
+                    </button>
+                    <button onclick="openOutputDirectory()" 
+                            style="padding: 10px 20px; background: #4caf50; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 500;">
+                        📂 打开
+                    </button>
+                </div>
+                <p style="font-size: 12px; color: #666; margin-top: 5px;">
+                    所有生成的音频文件将保存到此目录
+                </p>
+            </div>
+
+            <div class="settings-group">
+                <label>TTS 引擎</label>
+                <select id="globalEngine" onchange="updateEngineSettings()">
+                    <option value="paddlespeech">PaddleSpeech（高质量中文）</option>
+                </select>
+                <div id="engineInfo" style="margin-top: 10px; padding: 15px; background: #e8f5e9; border-radius: 8px; border-left: 4px solid #4caf50;">
+                    <p style="margin: 0; font-weight: 500;">✅ PaddleSpeech（高质量）</p>
+                    <p style="margin: 10px 0 0 0; color: #666; font-size: 14px;">
+                        • 完全离线运行<br>
+                        • 高质量中文语音<br>
+                        • 支持多种声学模型和音色
+                    </p>
+                </div>
+            </div>
+
+            <!-- 高级选项 -->
+            <div class="settings-panel" id="paddlespeechSettings" style="margin-top: 20px;">
+                <h3 style="margin-bottom: 15px;">⚙️ PaddleSpeech 高级选项</h3>
+                
+                <div class="settings-row">
+                    <div class="settings-group">
+                        <label>音色模型</label>
+                        <select id="globalAmModel" onchange="updateVocoderOptions()">
+                            <optgroup label="🇨🇳 中文模型">
+                                <option value="fastspeech2_csmsc">标准女声（推荐）</option>
+                                <option value="fastspeech2_male">标准男声（支持中英混合）</option>
+                                <option value="fastspeech2_aishell3">多说话人女声（174 音色）</option>
+                                <option value="speedyspeech_csmsc">快速女声</option>
+                                <option value="tacotron2_csmsc">Tacotron2 女声</option>
+                            </optgroup>
+                            <optgroup label="🌏 中英混合">
+                                <option value="fastspeech2_mix">中英混合女声（智能识别）</option>
+                            </optgroup>
+                            <optgroup label="🇬🇧 英文模型">
+                                <option value="fastspeech2_ljspeech">英文女声</option>
+                                <option value="fastspeech2_vctk">英文多说话人</option>
+                                <option value="tacotron2_ljspeech">Tacotron2 英文</option>
+                            </optgroup>
+                        </select>
+                        <p style="font-size: 12px; color: #666; margin-top: 5px;">
+                            <strong>中英混合模型</strong>会自动识别文本中的中英文并正确发音
+                        </p>
+                    </div>
+                    
+                    <div class="settings-group">
+                        <label>声码器</label>
+                        <select id="globalVocoder" onchange="updateGlobalSettings()">
+                            <!-- 选项将由 JavaScript 动态更新 -->
+                        </select>
+                        <p style="font-size: 12px; color: #666; margin-top: 5px;">
+                            声码器会根据选择的音色模型自动匹配
+                        </p>
+                    </div>
+                </div>
+                
+                <!-- 多说话人设置 -->
+                <div class="settings-row" id="spkIdRow" style="display: none;">
+                    <div class="settings-group">
+                        <label>说话人 ID (<span id="spkIdValue">0</span>)</label>
+                        <input type="range" id="globalSpkId" min="0" max="173" step="1" value="0" 
+                               oninput="document.getElementById('spkIdValue').textContent = this.value; updateGlobalSettings()" />
+                        <p style="font-size: 12px; color: #666; margin-top: 5px;">
+                            多说话人模型支持多种音色，调整此值选择不同说话人
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="settings-row">
+                    <div class="settings-group">
+                        <label>语速 (<span id="globalSpeedValue">1.0</span>x)</label>
+                        <input type="range" id="globalSpeed" min="0.5" max="2.0" step="0.1" value="1.0" 
+                               oninput="document.getElementById('globalSpeedValue').textContent = this.value; updateGlobalSettings()" />
+                        <p style="font-size: 12px; color: #666; margin-top: 5px;">
+                            0.5x (慢速) | 1.0x (正常) | 2.0x (快速)
+                        </p>
+                    </div>
+                    
+                    <div class="settings-group">
+                        <label style="display: flex; align-items: center;">
+                            <input type="checkbox" id="globalAddPauses" style="width: auto; margin-right: 8px;" onchange="updateGlobalSettings()" />
+                            自动添加语句停顿
+                        </label>
+                        <p style="font-size: 12px; color: #666; margin-top: 5px;">
+                            在标点符号处自动添加停顿，使语音更自然流畅
+                        </p>
+                    </div>
+                </div>
+
+                <div style="margin-top: 20px; padding: 15px; background: #fff3cd; border-radius: 8px; border-left: 4px solid #ffc107;">
+                    <p style="margin: 0; font-weight: 500;">💡 音质优化建议</p>
+                    <p style="margin: 10px 0 0 0; color: #666; font-size: 14px;">
+                        <strong>如果音频模糊或咬词不清：</strong><br>
+                        1. 选择 <strong>HiFiGAN 声码器</strong>（最高音质）<br>
+                        2. 将语速设置为 <strong>1.0x</strong>（避免音频处理降低音质）<br>
+                        3. 尝试不同模型：<strong>标准女声</strong>、<strong>标准男声</strong> 或 <strong>Tacotron2</strong><br>
+                        4. 关闭"自动添加语句停顿"选项<br>
+                        <br>
+                        <strong>模型选择建议：</strong><br>
+                        • 中文：标准女声 + HiFiGAN（最佳音质）<br>
+                        • 英文：英文女声 + HiFiGAN<br>
+                        • 多音色：多说话人模型 + 调整说话人 ID<br>
+                        • 快速生成：快速女声 + MelGAN<br>
+                        <br>
+                        <strong>注意：</strong>调整语速会对音频进行二次处理，可能影响清晰度。<br>
+                        建议使用原始语速（1.0x）获得最佳音质。
+                    </p>
+                </div>
+            </div>
+
+            <div class="settings-group" style="margin-top: 20px;">
+                <label>关于</label>
+                <div style="padding: 20px; background: #f5f5f5; border-radius: 8px;">
+                    <p><strong>TTS 桌面工具 v6.0</strong></p>
+                    <p style="margin-top: 10px;">✨ 支持的引擎：</p>
+                    <p style="margin-top: 5px; color: #666;"><strong>PaddleSpeech：</strong></p>
+                    <p style="margin-top: 5px; color: #666;">• 9 种音色模型（中文、英文、中英混合）</p>
+                    <p style="margin-top: 5px; color: #666;">• 13 种声码器（PWG、HiFiGAN、MelGAN、WaveFlow）</p>
+                    <p style="margin-top: 5px; color: #666;">• 多说话人支持（AISHELL-3: 174 音色，VCTK: 多音色）</p>
+                    <p style="margin-top: 10px; color: #666;"><strong>RealtimeTTS：</strong></p>
+                    <p style="margin-top: 5px; color: #666;">• 实时语音合成</p>
+                    <p style="margin-top: 5px; color: #666;">• 自然流畅的语音表现</p>
+                    <p style="margin-top: 5px; color: #666;">• 支持多语言</p>
+                    <p style="margin-top: 10px;">输出格式：WAV（24kHz）</p>
+                    <p style="margin-top: 5px;">输出目录：output/</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 声码器配置 - 完整列表
+        const vocoderOptions = {
+            // 中文模型
+            'fastspeech2_csmsc': [
+                { value: 'pwgan_csmsc', text: 'PWG - 标准（推荐）' },
+                { value: 'hifigan_csmsc', text: 'HiFiGAN - 高质量' },
+                { value: 'mb_melgan_csmsc', text: 'MelGAN - 快速' }
+            ],
+            'fastspeech2_male': [
+                { value: 'pwgan_male', text: 'PWG - 男声（推荐）' },
+                { value: 'hifigan_male', text: 'HiFiGAN - 男声高质量' }
+            ],
+            'fastspeech2_aishell3': [
+                { value: 'pwgan_aishell3', text: 'PWG - 多说话人（推荐）' },
+                { value: 'hifigan_aishell3', text: 'HiFiGAN - 多说话人高质量' }
+            ],
+            'speedyspeech_csmsc': [
+                { value: 'pwgan_csmsc', text: 'PWG - 标准（推荐）' },
+                { value: 'hifigan_csmsc', text: 'HiFiGAN - 高质量' },
+                { value: 'mb_melgan_csmsc', text: 'MelGAN - 快速' }
+            ],
+            'tacotron2_csmsc': [
+                { value: 'pwgan_csmsc', text: 'PWG - 标准（推荐）' },
+                { value: 'hifigan_csmsc', text: 'HiFiGAN - 高质量' }
+            ],
+            // 中英混合
+            'fastspeech2_mix': [
+                { value: 'pwgan_csmsc', text: 'PWG - 标准（推荐）' },
+                { value: 'hifigan_csmsc', text: 'HiFiGAN - 高质量' },
+                { value: 'mb_melgan_csmsc', text: 'MelGAN - 快速' }
+            ],
+            // 英文模型
+            'fastspeech2_ljspeech': [
+                { value: 'pwgan_ljspeech', text: 'PWG - 英文（推荐）' },
+                { value: 'hifigan_ljspeech', text: 'HiFiGAN - 英文高质量' }
+            ],
+            'fastspeech2_vctk': [
+                { value: 'pwgan_vctk', text: 'PWG - 英文多说话人（推荐）' },
+                { value: 'hifigan_vctk', text: 'HiFiGAN - 英文多说话人高质量' }
+            ],
+            'tacotron2_ljspeech': [
+                { value: 'pwgan_ljspeech', text: 'PWG - 英文（推荐）' },
+                { value: 'hifigan_ljspeech', text: 'HiFiGAN - 英文高质量' },
+                { value: 'waveflow_ljspeech', text: 'WaveFlow - 流式声码器' }
+            ]
+        };
+        
+        // 多说话人模型列表
+        const multiSpeakerModels = ['fastspeech2_aishell3', 'fastspeech2_vctk'];
+        
+        // 更新声码器选项
+        function updateVocoderOptions() {
+            const amModel = document.getElementById('globalAmModel').value;
+            const vocoderSelect = document.getElementById('globalVocoder');
+            const options = vocoderOptions[amModel] || vocoderOptions['fastspeech2_csmsc'];
+            
+            // 清空现有选项
+            vocoderSelect.innerHTML = '';
+            
+            // 添加新选项
+            options.forEach(opt => {
+                const option = document.createElement('option');
+                option.value = opt.value;
+                option.textContent = opt.text;
+                vocoderSelect.appendChild(option);
+            });
+            
+            // 显示/隐藏说话人 ID 设置
+            const spkIdRow = document.getElementById('spkIdRow');
+            if (multiSpeakerModels.includes(amModel)) {
+                spkIdRow.style.display = 'block';
+            } else {
+                spkIdRow.style.display = 'none';
+            }
+            
+            updateGlobalSettings();
+        }
+        
+        // 全局设置同步函数
+        function updateGlobalSettings() {
+            // 不需要特殊处理
+        }
+        
+        // 更新引擎设置显示
+        function updateEngineSettings() {
+            const engine = document.getElementById('globalEngine').value;
+            const paddlespeechSettings = document.getElementById('paddlespeechSettings');
+            
+            // 只有 PaddleSpeech，始终显示
+            paddlespeechSettings.style.display = 'block';
+        }
+        
+        // 加载输出目录
+        async function loadOutputDirectory() {
+            try {
+                const response = await fetch('/api/output_dir');
+                const result = await response.json();
+                if (result.success) {
+                    document.getElementById('outputDir').value = result.output_dir;
+                    document.getElementById('outputDir').title = result.absolute_path;
+                }
+            } catch (error) {
+                console.error('加载输出目录失败:', error);
+            }
+        }
+        
+        // 选择输出目录
+        async function selectOutputDirectory() {
+            try {
+                // 方法1：使用系统对话框（需要 tkinter）
+                const response = await fetch('/api/select_directory', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'}
+                });
+                const result = await response.json();
+                
+                if (result.success && result.directory) {
+                    // 设置新目录
+                    await setOutputDirectory(result.directory);
+                } else if (!result.success && result.message.includes('tkinter')) {
+                    // 如果 tkinter 不可用，使用输入框
+                    const newDir = prompt('请输入输出目录路径：', document.getElementById('outputDir').value);
+                    if (newDir) {
+                        await setOutputDirectory(newDir);
+                    }
+                }
+            } catch (error) {
+                // 降级到输入框
+                const newDir = prompt('请输入输出目录路径：', document.getElementById('outputDir').value);
+                if (newDir) {
+                    await setOutputDirectory(newDir);
+                }
+            }
+        }
+        
+        // 设置输出目录
+        async function setOutputDirectory(directory) {
+            try {
+                const response = await fetch('/api/output_dir', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({output_dir: directory})
+                });
+                const result = await response.json();
+                
+                if (result.success) {
+                    document.getElementById('outputDir').value = result.output_dir;
+                    document.getElementById('outputDir').title = result.absolute_path;
+                    alert('✅ 输出目录已更新：\n' + result.absolute_path);
+                } else {
+                    alert('❌ 设置失败：' + result.message);
+                }
+            } catch (error) {
+                alert('❌ 设置失败：' + error.message);
+            }
+        }
+        
+        // 打开输出目录
+        async function openOutputDirectory() {
+            try {
+                const response = await fetch('/api/open_output');
+                const result = await response.json();
+                if (!result.success) {
+                    alert('打开目录失败：' + result.message);
+                }
+            } catch (error) {
+                alert('打开目录失败：' + error.message);
+            }
+        }
+        
+        // 获取全局设置
+        function getGlobalSettings() {
+            const engine = document.getElementById('globalEngine')?.value || 'paddlespeech';
+            
+            const amModel = document.getElementById('globalAmModel')?.value || 'fastspeech2_csmsc';
+            const spkId = multiSpeakerModels.includes(amModel) 
+                ? parseInt(document.getElementById('globalSpkId')?.value) || 0 
+                : 0;
+            
+            return {
+                engine: 'paddlespeech',
+                am_model: amModel,
+                vocoder: document.getElementById('globalVocoder')?.value || 'pwgan_csmsc',
+                spk_id: spkId,
+                speed: parseFloat(document.getElementById('globalSpeed')?.value) || 1.0,
+                add_pauses: document.getElementById('globalAddPauses')?.checked || false
+            };
+        }
+        
+        // 页面加载时初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            updateVocoderOptions();
+            updateEngineSettings();
+            loadOutputDirectory();  // 加载输出目录
+            
+            // 检查可用的引擎
+            fetch('/api/engines')
+                .then(response => response.json())
+                .then(data => {
+                    const engineSelect = document.getElementById('globalEngine');
+                    const kokoroAvailable = data.engines.find(e => e.id === 'kokoro')?.available;
+                    
+                    if (!kokoroAvailable) {
+                        // 如果 Kokoro 不可用，禁用该选项并说明原因
+                        const kokoroOption = engineSelect.querySelector('option[value="kokoro"]');
+                        if (kokoroOption) {
+                            kokoroOption.disabled = true;
+                            kokoroOption.textContent += ' (需要 Python 3.10+)';
+                        }
+                        
+                        // 在引擎信息区域显示提示
+                        const engineInfo = document.getElementById('engineInfo');
+                        const kokoroTip = document.createElement('div');
+                        kokoroTip.style.cssText = 'margin-top: 10px; padding: 15px; background: #fff3cd; border-radius: 8px; border-left: 4px solid #ffc107;';
+                        kokoroTip.innerHTML = `
+                            <p style="margin: 0; font-weight: 500;">💡 Kokoro 引擎已实现</p>
+                            <p style="margin: 10px 0 0 0; color: #666; font-size: 14px;">
+                                Kokoro 引擎代码已完成，但需要 Python 3.10+ 才能运行。<br>
+                                当前环境：Python 3.9<br>
+                                <br>
+                                <strong>解决方案：</strong><br>
+                                1. 升级到 Python 3.10+ 即可使用<br>
+                                2. 或继续使用 PaddleSpeech（功能完整，音质优秀）<br>
+                                <br>
+                                详见：⚠️_Kokoro需要Python3.10+.md
+                            </p>
+                        `;
+                        engineInfo.parentNode.insertBefore(kokoroTip, engineInfo.nextSibling);
+                    }
+                })
+                .catch(error => console.error('获取引擎列表失败:', error));
+        });
+        
+        function switchTab(tabName) {
+            // 隐藏所有标签页
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+
+            // 显示选中的标签页
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        function showStatus(elementId, message, type) {
+            const statusEl = document.getElementById(elementId);
+            statusEl.textContent = message;
+            statusEl.className = `status ${type}`;
+            statusEl.style.display = 'block';
+        }
+
+        async function convertSingle() {
+            const text = document.getElementById('singleText').value.trim();
+            const settings = getGlobalSettings();
+
+            if (!text) {
+                showStatus('singleStatus', '请输入要转换的文本！', 'error');
+                return;
+            }
+
+            showStatus('singleStatus', '正在转换...', 'info');
+
+            try {
+                const response = await fetch('/api/convert', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        text,
+                        ...settings
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    let settingsInfo = `引擎: ${result.engine}`;
+                    if (settings.engine === 'paddlespeech') {
+                        settingsInfo += `, 模型: ${settings.am_model}, 声码器: ${settings.vocoder}, 语速: ${settings.speed}x`;
+                        if (settings.am_model === 'fastspeech2_aishell3') {
+                            settingsInfo += `, 说话人: ${settings.spk_id}`;
+                        }
+                    } else {
+                        settingsInfo += `, 语速: ${settings.speed}x`;
+                    }
+                    showStatus('singleStatus', `✅ ${result.message}\n文件：${result.filename}\n${settingsInfo}`, 'success');
+                } else {
+                    showStatus('singleStatus', `❌ ${result.message}`, 'error');
+                }
+            } catch (error) {
+                showStatus('singleStatus', `❌ 转换失败：${error.message}`, 'error');
+            }
+        }
+
+        async function convertBatch() {
+            const text = document.getElementById('batchText').value.trim();
+            const lines = text.split('\n').filter(line => line.trim());
+            const settings = getGlobalSettings();
+
+            if (lines.length === 0) {
+                showStatus('batchStatus', '请输入要转换的文本！', 'error');
+                return;
+            }
+
+            showStatus('batchStatus', '正在批量转换...', 'info');
+            document.getElementById('progressBar').style.display = 'block';
+            document.getElementById('batchResults').innerHTML = '';
+
+            try {
+                const response = await fetch('/api/convert_batch', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        texts: lines,
+                        ...settings
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showStatus('batchStatus', `✅ ${result.message}`, 'success');
+                    
+                    // 显示结果
+                    const resultsHtml = result.results.map(r => `
+                        <div class="result-item ${r.success ? 'success' : 'error'}">
+                            <strong>[${r.index}]</strong> ${r.text} - 
+                            ${r.success ? '✅ 成功' : '❌ 失败: ' + r.error}
+                        </div>
+                    `).join('');
+                    document.getElementById('batchResults').innerHTML = resultsHtml;
+                } else {
+                    showStatus('batchStatus', `❌ ${result.message}`, 'error');
+                }
+
+                document.getElementById('progressFill').style.width = '100%';
+                document.getElementById('progressFill').textContent = '100%';
+            } catch (error) {
+                showStatus('batchStatus', `❌ 批量转换失败：${error.message}`, 'error');
+            }
+        }
+
+        async function openOutput() {
+            try {
+                await fetch('/api/open_output');
+            } catch (error) {
+                console.error('打开目录失败:', error);
+            }
+        }
+
+        // 定期更新进度
+        setInterval(async () => {
+            if (document.getElementById('progressBar').style.display !== 'none') {
+                try {
+                    const response = await fetch('/api/status');
+                    const status = await response.json();
+                    
+                    if (status.total > 0) {
+                        const percent = Math.round((status.current / status.total) * 100);
+                        document.getElementById('progressFill').style.width = percent + '%';
+                        document.getElementById('progressFill').textContent = percent + '%';
+                    }
+                } catch (error) {
+                    console.error('获取状态失败:', error);
+                }
+            }
+        }, 500);
+    </script>
+</body>
+</html>
